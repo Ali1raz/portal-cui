@@ -15,11 +15,11 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
-    "db:sync": "db:push && db:generate",
+    "db:sync": "pnpm db:push && pnpm db:generate",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio --browser none",
     "prepare": "husky",
-    "postinstall": "pnpm db:generate",
+    "postinstall": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest"
   },
