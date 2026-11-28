@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { useTransition } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { tryCatch } from "@/hooks/tryCatch";
 import Link from "next/link";
 import { Route } from "next";
 import { authClient } from "@/lib/auth-client";
@@ -44,34 +45,34 @@ export function RegisterForm({
 
   function onSubmit(values: RegisterSchemaType) {
     startEmailTransition(async () => {
-      const { error } = await authClient.signUp.email({
-        name: values.name,
-        email: values.email,
-        password: values.password,
-        callbackURL: callbackUrl || "/",
-        image: `https://avatar.vercel.sh/${values.email.split("@")[0]}`,
-        fetchOptions: {
-          onError: (ctx) => {
-            toast.error(ctx.error.message);
-            return;
+      const { data: signUpResult, error } = await tryCatch(
+        authClient.signUp.email({
+          name: values.name,
+          email: values.email,
+          password: values.password,
+          callbackURL: callbackUrl || "/",
+          image: `https://avatar.vercel.sh/${values.email.split("@")[0]}`,
+          fetchOptions: {
+            onError: (ctx) => {
+              toast.error(ctx.error.message);
+              return;
+            },
+            onSuccess: () => {
+              toast.success(
+                "Registeration successful! Please check your email for verification link."
+              );
+            },
           },
-          onSuccess: () => {
-            toast.success(
-              "Registration successful! Please check your email for verification link."
-            );
-          },
-        },
-      });
+        })
+      );
 
-      if (error) {
+      if (error || signUpResult?.error) {
         return;
       }
 
       const successUrl = `/register/success?email=${encodeURIComponent(values.email)}${
         callbackUrl ? `&from=${encodeURIComponent(callbackUrl)}` : ""
       }`;
-
-      console.log("========", { successUrl, callbackUrl });
 
       router.push(successUrl as Route);
     });

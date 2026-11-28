@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../lib/generated/prisma"
@@ -39,6 +40,11 @@ model User {
   username        String?
   displayUsername String?
 
+  oauthclients       OauthClient[]
+  oauthrefreshtokens OauthRefreshToken[]
+  oauthaccesstokens  OauthAccessToken[]
+  oauthconsents      OauthConsent[]
+
   @@unique([email])
   @@unique([username])
   @@map("user")
@@ -56,6 +62,9 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   impersonatedBy String?
+
+  oauthrefreshtokens OauthRefreshToken[]
+  oauthaccesstokens  OauthAccessToken[]
 
   @@unique([token])
   @@index([userId])
@@ -300,7 +309,8 @@ model Semester {
   updatedAt    DateTime      @updatedAt
   semesterFees SemesterFee[]
 
-  @@unique([semester, year, department, batch]) // ensures no duplicate semesters for same dept+batch
+  // ensures no duplicate semesters for same dept+batch
+  @@unique([semester, year, department, batch])
   @@map("semester")
 }
 
@@ -335,8 +345,9 @@ model StudentApplication {
   updatedAt          DateTime            @updatedAt
   applicationReviews ApplicationReview[]
 
+  // for semester-wise application listing
   @@unique([userId, attemptNo])
-  @@index([semesterId]) // for semester-wise application listing
+  @@index([semesterId])
 }
 
 enum Gender {
@@ -372,7 +383,8 @@ model ApplicationReview {
 
   createdAt DateTime @default(now())
 
-  @@index([applicationId]) // fetch timeline for an application
+  // fetch timeline for an application
+  @@index([applicationId])
   @@map("application_review")
 }
 
@@ -406,8 +418,9 @@ model Enrollment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // fetch all enrollments for a registration
   @@unique([studentId, offeringId])
-  @@index([registrationId]) // fetch all enrollments for a registration
+  @@index([registrationId])
   @@map("enrollment")
 }
 
@@ -417,7 +430,7 @@ enum EnrollmentStatus {
   APPROVED
   REJECTED
   DROPPED // student dropped the subject before drop deadline, removed from enrollment and transcript
-  WITHDRAWN // 
+  WITHDRAWN //
   COMPLETED
 }
 
@@ -474,7 +487,8 @@ model RegistrationReview {
 
   createdAt DateTime @default(now())
 
-  @@index([registrationId]) // fetch timeline for a registration
+  // fetch timeline for a registration
+  @@index([registrationId])
   @@map("registration_review")
 }
 
@@ -505,7 +519,8 @@ model TeachingAssignment {
   updatedAt DateTime @updatedAt
 
   // Ensures a section can only have one professor
-  @@unique([professorId, offeringId, section]) // no professor can be assigned to the same section 
+  // no professor can be assigned to the same section
+  @@unique([professorId, offeringId, section])
   @@map("teaching_assignment")
 }
 
@@ -606,7 +621,8 @@ model LeaveRequestReview {
 
   createdAt DateTime @default(now())
 
-  @@index([leaveRequestId]) // fetch timeline for a leave request
+  // fetch timeline for a leave request
+  @@index([leaveRequestId])
   @@map("leave_request_review")
 }
 
@@ -658,8 +674,10 @@ model Complaint {
   assignments ComplaintAssignment[] // renamed from transfers — matches UC-10 language
   reviews     ComplaintReview[] // ← full audit trail
 
-  @@index([studentId]) // UC-9: "only student's complaints shown"
-  @@index([targetDepartment, status]) // 
+  // UC-9: "only student's complaints shown"
+  //
+  @@index([studentId])
+  @@index([targetDepartment, status])
   @@map("complaint")
 }
 
@@ -700,8 +718,10 @@ model ComplaintReview {
   batchAdvisorId String?
   batchAdvisor   BatchAdvisor? @relation(fields: [batchAdvisorId], references: [id])
 
-  @@index([complaintId]) // fetch timeline for a complaint
-  @@index([batchAdvisorId]) // BA's own review history
+  // fetch timeline for a complaint
+  // BA's own review history
+  @@index([complaintId])
+  @@index([batchAdvisorId])
   @@map("complaint_review")
 }
 
@@ -712,6 +732,7 @@ enum ActorRole {
 }
 
 // Append-only log — covers UC-10 "HOD reassigns" alternative flow too
+
 model ComplaintAssignment {
   id String @id @default(uuid())
 
@@ -729,7 +750,7 @@ model ComplaintAssignment {
 
 enum DepartmentToAssignComplaintTo {
   ACADEMIC_AFFAIRS // ACADEMIC complaints
-  REGISTRAR // ADMINISTRATIVE complaints  
+  REGISTRAR // ADMINISTRATIVE complaints
   FACILITIES // FACILITY complaints
   STUDENT_AFFAIRS // HARASSMENT complaints
   DEAN_OF_STUDENTS // OTHER / escalations
@@ -798,10 +819,14 @@ model Announcement {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([status, publishedAt]) // for student feed query
-  @@index([authorId]) // for author's own listing
-  @@index([targetDepartment]) // for HOD-scoped queries
-  @@index([status, isPinned, publishedAt]) // for pinned-first ordering
+  // for student feed query
+  // for author's own listing
+  // for HOD-scoped queries
+  // for pinned-first ordering
+  @@index([status, publishedAt])
+  @@index([authorId])
+  @@index([targetDepartment])
+  @@index([status, isPinned, publishedAt])
   @@map("announcement")
 }
 
@@ -809,6 +834,7 @@ model Announcement {
 // FEE INSTALLMENTS
 
 // 1. accountant creates
+
 model SemesterFee {
   id String @id @default(uuid())
 
@@ -865,7 +891,7 @@ model FeeInstallment {
 }
 
 // =============================
-// 2. student specific 
+// 2. student specific
 
 model StudentSemesterFee {
   id            String      @id @default(uuid())
@@ -902,6 +928,7 @@ enum FineStatus {
 
 // created when hod accepted InstallmentSplitRequest
 // which is created by student
+
 model StudentFeeInstallment {
   id        String  @id @default(uuid())
   studentId String
@@ -926,8 +953,9 @@ model StudentFeeInstallment {
   studentSemesterFeeId String?
   feeVouchers          FeeVoucher[]
 
+  // student's fee page
   @@unique([studentSemesterFeeId, orderNo])
-  @@index([studentId]) // student's fee page
+  @@index([studentId])
   @@index([studentId, status])
   @@map("student_fee_installment")
 }
@@ -983,7 +1011,8 @@ model InstallmentSplitRequestReview {
 
   createdAt DateTime @default(now())
 
-  @@index([splitRequestId]) // fetch timeline for a split request
+  // fetch timeline for a split request
+  @@index([splitRequestId])
   @@map("installment_split_request_review")
 }
 
@@ -1044,10 +1073,14 @@ model FeeVoucher {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([studentFeeInstallmentId, status, expiryDate]) // idempotency check
-  @@index([status, expiryDate]) // expiry sweep query
-  @@index([studentId, status]) // per-student voucher listing
-  @@index([voucherNo]) // lookup by voucher number at payment desk
+  // idempotency check
+  // expiry sweep query
+  // per-student voucher listing
+  // lookup by voucher number at payment desk
+  @@index([studentFeeInstallmentId, status, expiryDate])
+  @@index([status, expiryDate])
+  @@index([studentId, status])
+  @@index([voucherNo])
   @@map("fee_voucher")
 }
 
@@ -1056,4 +1089,188 @@ model FeeVoucherCounter {
   seq BigInt @default(0)
 
   @@map("fee_voucher_counter")
+}
+
+model Jwks {
+  id         String    @id
+  publicKey  String
+  privateKey String
+  createdAt  DateTime
+  expiresAt  DateTime?
+  alg        String?
+  crv        String?
+
+  @@map("jwks")
+}
+
+model OauthClient {
+  id                               String                @id
+  clientId                         String
+  clientSecret                     String?
+  clientDiscoveryId                String?
+  disabled                         Boolean?              @default(false)
+  skipConsent                      Boolean?
+  enableEndSession                 Boolean?
+  subjectType                      String?
+  scopes                           String[]
+  clientCredentialsScopes          String[]              @default([])
+  userId                           String?
+  user                             User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt                        DateTime?
+  updatedAt                        DateTime?
+  name                             String?
+  uri                              String?
+  icon                             String?
+  contacts                         String[]
+  tos                              String?
+  policy                           String?
+  softwareId                       String?
+  softwareVersion                  String?
+  softwareStatement                String?
+  redirectUris                     String[]
+  postLogoutRedirectUris           String[]
+  backchannelLogoutUri             String?
+  backchannelLogoutSessionRequired Boolean?
+  tokenEndpointAuthMethod          String?
+  applicationType                  String?
+  jwks                             String?
+  jwksUri                          String?
+  grantTypes                       String[]
+  responseTypes                    String[]
+  requirePKCE                      Boolean?
+  dpopBoundAccessTokens            Boolean?              @default(false)
+  referenceId                      String?
+  metadata                         Json?
+  oauthclientresources             OauthClientResource[]
+  oauthrefreshtokens               OauthRefreshToken[]
+  oauthaccesstokens                OauthAccessToken[]
+  oauthconsents                    OauthConsent[]
+
+  @@unique([clientId])
+  @@index([userId])
+  @@map("oauthClient")
+}
+
+model OauthResource {
+  id                            String                @id
+  identifier                    String
+  name                          String
+  accessTokenTtl                Int?
+  refreshTokenTtl               Int?
+  signingAlgorithm              String?
+  signingKeyId                  String?
+  allowedScopes                 String[]
+  customClaims                  Json?
+  dpopBoundAccessTokensRequired Boolean?              @default(false)
+  disabled                      Boolean?              @default(false)
+  createdAt                     DateTime?
+  updatedAt                     DateTime?
+  policyVersion                 Int?                  @default(1)
+  metadata                      Json?
+  oauthclientresources          OauthClientResource[]
+
+  @@unique([identifier])
+  @@map("oauthResource")
+}
+
+model OauthClientResource {
+  id            String        @id
+  clientId      String
+  oauthclient   OauthClient   @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  resourceId    String
+  oauthresource OauthResource @relation(fields: [resourceId], references: [identifier], onDelete: Cascade)
+  metadata      Json?
+  createdAt     DateTime?
+
+  @@unique([clientId, resourceId], map: "oauthClientResource_clientId_resourceId_uidx")
+  @@index([clientId])
+  @@index([resourceId])
+  @@map("oauthClientResource")
+}
+
+model OauthRefreshToken {
+  id                      String             @id
+  token                   String
+  clientId                String
+  oauthclient             OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  sessionId               String?
+  session                 Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  userId                  String
+  user                    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceId             String?
+  authorizationCodeId     String?
+  resources               String[]
+  requestedUserInfoClaims String[]
+  expiresAt               DateTime
+  createdAt               DateTime
+  revoked                 DateTime?
+  rotatedAt               DateTime?
+  rotationReplayResponse  String?
+  rotationReplayExpiresAt DateTime?
+  authTime                DateTime?
+  confirmation            Json?
+  scopes                  String[]
+  oauthaccesstokens       OauthAccessToken[]
+
+  @@unique([token])
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@map("oauthRefreshToken")
+}
+
+model OauthAccessToken {
+  id                      String             @id
+  token                   String
+  clientId                String
+  oauthclient             OauthClient        @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  sessionId               String?
+  session                 Session?           @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  userId                  String?
+  user                    User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceId             String?
+  authorizationCodeId     String?
+  resources               String[]
+  requestedUserInfoClaims String[]
+  refreshId               String?
+  oauthrefreshtoken       OauthRefreshToken? @relation(fields: [refreshId], references: [id], onDelete: Cascade)
+  expiresAt               DateTime
+  createdAt               DateTime
+  revoked                 DateTime?
+  confirmation            Json?
+  scopes                  String[]
+
+  @@unique([token])
+  @@index([clientId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([authorizationCodeId])
+  @@index([refreshId])
+  @@map("oauthAccessToken")
+}
+
+model OauthConsent {
+  id                      String      @id
+  clientId                String
+  oauthclient             OauthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  userId                  String?
+  user                    User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referenceId             String?
+  resources               String[]
+  requestedUserInfoClaims String[]
+  scopes                  String[]
+  createdAt               DateTime
+  updatedAt               DateTime
+
+  @@index([clientId])
+  @@index([userId])
+  @@map("oauthConsent")
+}
+
+model OauthClientAssertion {
+  id        String   @id
+  expiresAt DateTime
+
+  @@map("oauthClientAssertion")
 }
