@@ -89,6 +89,11 @@ Read .github/copilot-instructions for project coding standards.
 - IF YOU ARE UNSURE OF A FACT, SAY I DON'T KNOW DO NOT GUESS.
 - ASK ME FOR MISSING INFORMATION BEFORE YOU ANSWER.
 - PRIORITZE ACCURACY OVER SOUNDING CONFIDENT.
+- dont commit until i ask you to
+- if i ask to create commit first ask me what files to stage first if i dont mention
+- create new branches for feature work
+- work on one issue at a time
+- use pnpm instead of npm
 
 ## Token Efficiency
 
@@ -2397,6 +2402,24 @@ function SearchInput({ onSearch }: { onSearch: (q: string) => void }) {
 ```
 
 ---
+
+## commit Message Rules
+
+- Format: `type(scope): summary` (Conventional Commits — feat, fix, chore, refactor, docs, etc.)
+- Summary: imperative mood, lowercase, no period, <72 chars
+- Base it on `git diff --staged`, never guess or write generic messages ("update files")
+- Add a bullet-point body only for non-trivial changes, explaining _why_
+- Flag unrelated changes and suggest splitting commits
+- No apologies, hedging, or AI self-references
+
+Example:
+
+```
+fix(auth): handle expired token on refresh
+
+- Retry token refresh once before logging out
+- Add test for expired-token edge case
+```
 
 ## References
 

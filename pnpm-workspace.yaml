@@ -1,0 +1,9 @@
+allowBuilds:
+  '@prisma/engines': true
+  bcrypt: true
+  core-js: true
+  esbuild: true
+  prisma: true
+  protobufjs: true
+  sharp: true
+  unrs-resolver: true

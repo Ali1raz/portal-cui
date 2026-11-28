@@ -6,12 +6,16 @@ import { nextCookies } from "better-auth/next-js";
 import { Role } from "./generated/prisma/enums";
 import prisma from "./prisma";
 
-import { admin, username } from "better-auth/plugins";
+import { admin, jwt, username } from "better-auth/plugins";
+import { mcp } from "@better-auth/mcp";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { roles } from "./permissions";
 import { env } from "@/lib/env";
 import { createAuthMiddleware } from "better-auth/api";
 
 export const auth = betterAuth({
+  disabledPaths: ["/token"],
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
@@ -157,6 +161,7 @@ export const auth = betterAuth({
   },
 
   plugins: [
+    jwt({ disableSettingJwtHeader: true }),
     username({
       usernameValidator: (username) => {
         // Accept registration numbers: SP25-BSE-001, FA24-BCS-012, etc.
@@ -171,6 +176,19 @@ export const auth = betterAuth({
       defaultRole: Role.USER,
       roles,
       adminRoles: [Role.ADMIN, Role.DIRECTOR],
+    }),
+    mcp({
+      loginPage: "/login",
+      consentPage: "/consent",
+      resource: `${env.NEXT_PUBLIC_BETTER_AUTH_URL}/api/mcp`,
+      scopes: ["openid", "profile", "offline_access", "mcp:read", "mcp:admin"],
+    }),
+    cimd({
+      fetchClientMetadataResource,
+      metadataProfile: "mcp-2026-07-28",
+      onClientCreated(event) {
+        console.log("Client created", event.context);
+      },
     }),
     nextCookies(),
   ],

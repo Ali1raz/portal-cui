@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import {
   Tooltip,
   TooltipContent,
+  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
@@ -162,26 +163,28 @@ export function CopyButton({
   );
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          aria-label={ariaLabels[status]}
-          aria-live="polite"
-          aria-atomic="true"
-          data-state={status}
-          className={cn("relative size-11 rounded-full", className)}
-          disabled={status !== "idle" || disabled}
-          onClick={handleCopy}
-          variant={variant}
-          size={size}
-          type={type}
-          {...props}
-        >
-          {buttonContent}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="top">{ariaLabels[status]}</TooltipContent>
-    </Tooltip>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            aria-label={ariaLabels[status]}
+            aria-live="polite"
+            aria-atomic="true"
+            data-state={status}
+            className={cn("relative size-11 rounded-full", className)}
+            disabled={status !== "idle" || disabled}
+            onClick={handleCopy}
+            variant={variant}
+            size={size}
+            type={type}
+            {...props}
+          >
+            {buttonContent}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="top">{ariaLabels[status]}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

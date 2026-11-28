@@ -19,7 +19,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio --browser none",
     "prepare": "husky",
-    "postinstall": "db:generate",
+    "postinstall": "pnpm db:generate",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -30,6 +30,8 @@
     "@aws-sdk/client-s3": "^3.953.0",
     "@aws-sdk/s3-request-presigner": "^3.953.0",
     "@base-ui/react": "^1.4.1",
+    "@better-auth/cimd": "^1.7.28",
+    "@better-auth/mcp": "^1.7.28",
     "@bprogress/core": "^1.3.4",
     "@bprogress/next": "^3.2.12",
     "@dnd-kit/core": "^6.3.1",
@@ -37,6 +39,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.2.2",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@number-flow/react": "^0.6.0",
     "@prisma/adapter-pg": "^7.2.0",
     "@prisma/client": "^7.2.0",
@@ -138,12 +141,10 @@
     "vitest-mock-extended": "^3.1.0"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx}": [
+    "_.{js,jsx,ts,tsx}": [
       "eslint --max-warnings=0 --fix --cache",
       "prettier --write"
     ],
-    "*.{json,md,css,scss,html,yml,yaml}": [
-      "prettier --write"
-    ]
+    "_.{json,md,css,scss,html,yml,yaml}": ["prettier --write"]
   }
 }
