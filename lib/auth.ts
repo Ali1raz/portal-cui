@@ -25,7 +25,7 @@ export const auth = betterAuth({
       "*.vercel.app", // All Vercel previews
       "localhost:*", // Local development all ports
     ],
-    fallback: "localhost:3000",
+    fallback: "http://localhost:3000",
     protocol: env.NODE_ENV === "development" ? "http" : "https",
   },
   hooks: {

@@ -115,7 +115,7 @@ describe("RegisterForm", () => {
       });
 
       expect(toast.success).toHaveBeenCalledWith(
-        "Registeration successful! Please check your email for verification link."
+        "Registration successful! Please check your email for verification link."
       );
       expect(mockPush).toHaveBeenCalledWith(
         "/register/success?email=john%40example.com"
@@ -137,7 +137,7 @@ describe("RegisterForm", () => {
         payload.fetchOptions?.onError?.({
           error: { message: "Email already in use" },
         });
-        throw new Error("Email already in use");
+        return { data: null, error: { message: "Email already in use" } };
       }
     );
 
