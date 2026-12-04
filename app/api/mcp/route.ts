@@ -1,27 +1,38 @@
 import * as z from "zod";
 
-import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { requireMcpAuth } from "@better-auth/mcp";
+import { createMcpProtectedRequestHandler } from "@better-auth/mcp";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 
-import { resolveMcpContext } from "@/lib/mcp/context";
+import {
+  AnnouncementStatus,
+  AnnouncementType,
+  Department,
+} from "@/lib/generated/prisma/enums";
+import { MCP_RESOURCE } from "@/lib/mcp/config";
+import { ADMIN_ROLE, resolveMcpContext } from "@/lib/mcp/context";
 import type { McpAccessTokenClaims } from "@/lib/mcp/context";
 import {
   createAnnouncement,
-  deleteAnnouncement,
   getAnnouncement,
   listAnnouncements,
-  updateAnnouncement,
+  type AnnouncementInput,
 } from "@/lib/mcp/tools/announcements";
 
-const resource = `${env.NEXT_PUBLIC_BETTER_AUTH_URL}/api/mcp`;
-
-type McpExtra = {
-  authInfo?: {
-    extra?: { claims?: McpAccessTokenClaims };
+type McpToolContext = {
+  http?: {
+    authInfo?: {
+      extra?: { claims?: McpAccessTokenClaims };
+    };
   };
 };
+
+function claimsFrom(ctx: unknown): McpAccessTokenClaims {
+  return (
+    (ctx as McpToolContext)?.http?.authInfo?.extra?.claims ??
+    ({} as McpAccessTokenClaims)
+  );
+}
 
 const mcpServerHandler = createMcpHandler(
   () => {
@@ -32,12 +43,11 @@ const mcpServerHandler = createMcpHandler(
 
     server.registerTool(
       "announcements_list",
-      { description: "List announcements visible to the caller" },
-      async (_args: unknown, extra: unknown) => {
-        const claims =
-          (extra as McpExtra)?.authInfo?.extra?.claims ?? ({} as McpAccessTokenClaims);
-        const ctx = await resolveMcpContext(claims);
-        const data = await listAnnouncements(ctx);
+      { description: "List announcements you authored" },
+      async (ctx: unknown) => {
+        const claims = claimsFrom(ctx);
+        const mcpContext = await resolveMcpContext(claims);
+        const data = await listAnnouncements(mcpContext);
         return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
       },
     );
@@ -45,14 +55,13 @@ const mcpServerHandler = createMcpHandler(
     server.registerTool(
       "announcements_get",
       {
-        description: "Get an announcement by id",
+        description: "Get one of your announcements by id",
         inputSchema: z.object({ id: z.string() }),
       },
-      async (args: Record<string, unknown>, extra: unknown) => {
-        const claims =
-          (extra as McpExtra)?.authInfo?.extra?.claims ?? ({} as McpAccessTokenClaims);
-        const ctx = await resolveMcpContext(claims);
-        const data = await getAnnouncement(ctx, String(args.id));
+      async (args: Record<string, unknown>, ctx: unknown) => {
+        const claims = claimsFrom(ctx);
+        const mcpContext = await resolveMcpContext(claims);
+        const data = await getAnnouncement(mcpContext, String(args.id));
         return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
       },
     );
@@ -60,60 +69,32 @@ const mcpServerHandler = createMcpHandler(
     server.registerTool(
       "announcements_create",
       {
-        description: "Create an announcement",
+        description:
+          "Create an announcement as the signed-in admin. A note that it was created using MCP is appended to the content. Status SCHEDULED requires scheduledFor, which must be within the next 2 days.",
         inputSchema: z.object({
-          title: z.string(),
-          content: z.string(),
-          type: z.string(),
-          status: z.string().optional(),
+          title: z.string().min(3),
+          content: z.string().min(20),
+          type: z.enum(AnnouncementType),
+          status: z.enum(AnnouncementStatus).optional(),
+          scheduledFor: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              "ISO 8601 datetime, required when status is SCHEDULED and at most 2 days ahead"
+            ),
           isPinned: z.boolean().optional(),
-          targetDepartment: z.string().nullable().optional(),
+          imageKey: z.string().optional(),
+          targetDepartment: z.enum(Department).nullable().optional(),
         }),
       },
-      async (input: Record<string, unknown>, extra: unknown) => {
-        const claims =
-          (extra as McpExtra)?.authInfo?.extra?.claims ?? ({} as McpAccessTokenClaims);
-        const ctx = await resolveMcpContext(claims);
-        const data = await createAnnouncement(ctx, input);
-        return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
-      },
-    );
-
-    server.registerTool(
-      "announcements_update",
-      {
-        description: "Update an announcement",
-        inputSchema: z.object({
-          id: z.string(),
-          title: z.string().optional(),
-          content: z.string().optional(),
-          type: z.string().optional(),
-          status: z.string().optional(),
-          isPinned: z.boolean().optional(),
-          targetDepartment: z.string().nullable().optional(),
-        }),
-      },
-      async (args: Record<string, unknown>, extra: unknown) => {
-        const { id, ...rest } = args;
-        const claims =
-          (extra as McpExtra)?.authInfo?.extra?.claims ?? ({} as McpAccessTokenClaims);
-        const ctx = await resolveMcpContext(claims);
-        const data = await updateAnnouncement(ctx, String(id), rest);
-        return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
-      },
-    );
-
-    server.registerTool(
-      "announcements_delete",
-      {
-        description: "Delete an announcement",
-        inputSchema: z.object({ id: z.string() }),
-      },
-      async (args: Record<string, unknown>, extra: unknown) => {
-        const claims =
-          (extra as McpExtra)?.authInfo?.extra?.claims ?? ({} as McpAccessTokenClaims);
-        const ctx = await resolveMcpContext(claims);
-        const data = await deleteAnnouncement(ctx, String(args.id));
+      async (input: Record<string, unknown>, ctx: unknown) => {
+        const claims = claimsFrom(ctx);
+        const mcpContext = await resolveMcpContext(claims);
+        const data = await createAnnouncement(
+          mcpContext,
+          input as AnnouncementInput
+        );
         return { content: [{ type: "text" as const, text: JSON.stringify(data) }] };
       },
     );
@@ -121,13 +102,36 @@ const mcpServerHandler = createMcpHandler(
     return server;
   },
   {
-    legacy: "reject",
+    // Claude Desktop's mcp-remote bridge still speaks the 2025 handshake.
+    // The stateless 2025 fallback serves it without adding session state.
+    legacy: "stateless",
   },
 );
 
-const POST = requireMcpAuth(
-  auth,
+const POST = createMcpProtectedRequestHandler(
+  {
+    issuer: `${env.NEXT_PUBLIC_BETTER_AUTH_URL}/api/auth`,
+    audience: MCP_RESOURCE,
+    jwksUrl: `${env.NEXT_PUBLIC_BETTER_AUTH_URL}/api/auth/jwks`,
+  },
   async (request: Request, accessTokenClaims: McpAccessTokenClaims) => {
+    let callerRole: string;
+    try {
+      callerRole = (await resolveMcpContext(accessTokenClaims)).role;
+    } catch {
+      return Response.json(
+        { error: "Unauthorized" },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (callerRole !== ADMIN_ROLE) {
+      return Response.json(
+        { error: "Admin access required" },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     const scopes = Array.isArray(accessTokenClaims.scope)
       ? accessTokenClaims.scope
       : typeof accessTokenClaims.scope === "string"
@@ -142,9 +146,6 @@ const POST = requireMcpAuth(
     };
 
     return mcpServerHandler.fetch(request, { authInfo });
-  },
-  {
-    resource,
   },
 );
 

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { CopyButton } from "@/components/ui/copy-button";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 describe("CopyButton", () => {
   it("copies text and shows the copied state", async () => {
@@ -13,7 +14,11 @@ describe("CopyButton", () => {
       configurable: true,
     });
 
-    render(<CopyButton text="portal-cui" duration={20} loadingDuration={10} />);
+    render(
+      <TooltipProvider>
+        <CopyButton text="portal-cui" duration={20} loadingDuration={10} />
+      </TooltipProvider>
+    );
 
     const button = screen.getByRole("button", { name: /copy/i });
     fireEvent.click(button);

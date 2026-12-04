@@ -12,6 +12,7 @@ import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { roles } from "./permissions";
 import { env } from "@/lib/env";
+import { MCP_RESOURCE, MCP_RESOURCE_SCOPES, MCP_SCOPES } from "./mcp/config";
 import { createAuthMiddleware } from "better-auth/api";
 
 export const auth = betterAuth({
@@ -25,7 +26,7 @@ export const auth = betterAuth({
       "*.vercel.app", // All Vercel previews
       "localhost:*", // Local development all ports
     ],
-    fallback: "localhost:3000",
+    fallback: "http://localhost:3000",
     protocol: env.NODE_ENV === "development" ? "http" : "https",
   },
   hooks: {
@@ -180,8 +181,21 @@ export const auth = betterAuth({
     mcp({
       loginPage: "/login",
       consentPage: "/consent",
-      resource: `${env.NEXT_PUBLIC_BETTER_AUTH_URL}/api/mcp`,
-      scopes: ["openid", "profile", "offline_access", "mcp:read", "mcp:admin"],
+      resource: MCP_RESOURCE,
+      scopes: MCP_SCOPES,
+      resources: [
+        {
+          identifier: MCP_RESOURCE,
+          name: "COMSATS Portal MCP",
+          allowedScopes: MCP_RESOURCE_SCOPES,
+        },
+      ],
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      clientRegistrationDefaultApplicationType: "infer",
+      clientRegistrationDefaultScopes: MCP_SCOPES,
+      clientRegistrationAllowedScopes: MCP_SCOPES,
+      clientRegistrationDefaultResources: [MCP_RESOURCE],
     }),
     cimd({
       fetchClientMetadataResource,

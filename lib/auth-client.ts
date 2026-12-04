@@ -4,6 +4,7 @@ import {
   adminClient,
   usernameClient,
 } from "better-auth/client/plugins";
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import { auth } from "./auth";
 import { access, roles } from "./permissions";
 
@@ -12,6 +13,7 @@ export const authClient = createAuthClient({
     inferAdditionalFields<typeof auth>(),
     usernameClient(),
     adminClient({ ac: access, roles }),
+    oauthProviderClient(),
   ],
   baseURL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
 });

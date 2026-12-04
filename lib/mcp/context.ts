@@ -1,5 +1,7 @@
 import prisma from "@/lib/prisma";
 
+export const ADMIN_ROLE = "ADMIN";
+
 export interface McpAccessTokenClaims {
   sub?: string;
   scope?: string | string[];
