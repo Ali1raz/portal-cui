@@ -28,6 +28,7 @@ This is a feature extension for the existing COMSATS student portal. Read more a
 - [Announcement module](docs/01-modules.md#2-announcement-module)
 - [Fee installments module](docs/01-modules.md#3-fee-installments-module)
 - [Complaints module](docs/01-modules.md#4-complaints-module)
+- [MCP](#7MCP)
 
 #### Data flow
 
@@ -93,6 +94,19 @@ This is a feature extension for the existing COMSATS student portal. Read more a
 | URL state       | nuqs                    |
 | Background jobs | Inngest                 |
 | Email           | Nodemailer              |
+
+---
+
+### Add MCP in claude desktop:
+
+```json
+"mcpServers": {
+    "portal-dev": {
+      "command": "npx",
+      "args": ["mcp-remote", "http://localhost:3000/api/mcp"]
+    }
+  },
+```
 
 ---
 

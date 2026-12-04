@@ -95,6 +95,12 @@ Read .github/copilot-instructions for project coding standards.
 - work on one issue at a time
 - use pnpm instead of npm
 
+1. Search the codebase (and shared/generated types, DB schema, API types) for an existing one that covers the values.
+2. If one exists, import and use it.
+3. If it almost fits, extend the existing one in place. Don't create a parallel copy.
+4. Only create a new enum if nothing exists, and say so in your summary.
+5. Don't create new functions that are only used inside one file, use inline instead.
+
 ## Token Efficiency
 
 - Never re-read files you just wrote or edited. You know the contents.
@@ -2430,3 +2436,13 @@ fix(auth): handle expired token on refresh
 5. [https://github.com/isaacs/node-lru-cache](https://github.com/isaacs/node-lru-cache)
 6. [https://vercel.com/blog/how-we-optimized-package-imports-in-next-js](https://vercel.com/blog/how-we-optimized-package-imports-in-next-js)
 7. [https://vercel.com/blog/how-we-made-the-vercel-dashboard-twice-as-fast](https://vercel.com/blog/how-we-made-the-vercel-dashboard-twice-as-fast)
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
