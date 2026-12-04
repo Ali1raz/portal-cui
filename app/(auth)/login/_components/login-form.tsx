@@ -49,6 +49,10 @@ export function LoginForm({
   // Get the full callback URL with search params preserved
   const callbackUrl = searchParams.get("from");
 
+  // Better Auth sends OAuth logins here with a signed authorization query.
+  // Resume the flow after sign-in instead of dropping the caller on the dashboard.
+  const oauthQuery = searchParams.has("sig") ? searchParams.toString() : null;
+
   const form = useForm<LoginSchemaType>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -82,6 +86,22 @@ export function LoginForm({
 
       setHintVisible(false);
       toast.success("Login successful");
+
+      if (oauthQuery) {
+        try {
+          const res = await authClient.$fetch("/oauth2/continue", {
+            method: "POST",
+            body: { postLogin: true, oauth_query: oauthQuery },
+          });
+          const url = (res as { data?: { url?: string } })?.data?.url;
+          if (url) {
+            window.location.assign(url);
+            return;
+          }
+        } catch {
+          // Fall back to the normal dashboard redirect.
+        }
+      }
 
       const refreshed = await authClient.getSession({
         query: { disableCookieCache: true },

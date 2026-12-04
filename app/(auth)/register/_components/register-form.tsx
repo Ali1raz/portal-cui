@@ -59,7 +59,7 @@ export function RegisterForm({
             },
             onSuccess: () => {
               toast.success(
-                "Registeration successful! Please check your email for verification link."
+                "Registration successful! Please check your email for verification link."
               );
             },
           },
