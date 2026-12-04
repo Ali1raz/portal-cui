@@ -17,6 +17,7 @@ import {
   IconMessage2,
   IconCreditCard,
   IconCreditCardFilled,
+  IconRobot,
 } from "@tabler/icons-react";
 import { Route } from "next";
 
@@ -305,6 +306,11 @@ export function getNavLinks({
         title: "New Announcement",
         href: "/admin/announcements/new",
         icon: IconMessagePlus,
+      },
+      {
+        title: "MCP Access",
+        href: "/admin/mcp",
+        icon: IconRobot,
       },
     ],
     USER: [],

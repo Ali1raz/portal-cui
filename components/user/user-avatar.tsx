@@ -15,18 +15,21 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { UserImage } from "./user-image";
+import { IconAiAgent } from "@tabler/icons-react";
+import { Role } from "@/lib/generated/prisma/enums";
 
 interface UserAvatarProps {
   name: string;
   email: string;
   image: string | null | undefined;
-  role?: string | null | undefined;
+  role?: Role | string | null | undefined;
 }
 
 export default function UserAvatarDropdown({
   name,
   email,
   image,
+  role,
 }: UserAvatarProps) {
   const handleSignOut = useSignOut();
 
@@ -60,10 +63,18 @@ export default function UserAvatarDropdown({
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/profile">
-              <User className="h-4 w-4" />
+              <User className="size-4" />
               <span>Profile</span>
             </Link>
           </DropdownMenuItem>
+          {role === Role.ADMIN && (
+            <DropdownMenuItem asChild>
+              <Link href="/admin/mcp">
+                <IconAiAgent className="size-4" />
+                <span>MCP</span>
+              </Link>
+            </DropdownMenuItem>
+          )}
         </DropdownMenuGroup>
 
         <DropdownMenuSeparator />
